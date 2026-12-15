@@ -43,7 +43,8 @@ async function request<T>(schema: z.ZodType<T>, system: string, input: string): 
         store: false,
         system_instruction: system,
         input,
-        generation_config: { thinking_level: "minimal", max_output_tokens: 4000 },
+        // The lowest level Gemini 4 models accept.
+        generation_config: { thinking_level: "low", max_output_tokens: 4000 },
         response_format: { type: "text", mime_type: "application/json", schema: z.toJSONSchema(schema) },
       }),
       cache: "no-store",
