@@ -1,0 +1,61 @@
+import "server-only";
+import { z } from "zod";
+
+const URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
+const MODEL = "gemini-4-hydrogen";
+
+const Interaction = z.object({
+  status: z.string(),
+  steps: z
+    .array(z.object({ type: z.string(), content: z.array(z.object({ type: z.string(), text: z.string().optional() })).optional() }))
+    .default([]),
+});
+
+export type GeminiFailure = "busy" | "key_rejected" | "failed" | "bad_reply";
+export class GeminiError extends Error {
+  constructor(readonly reason: GeminiFailure) {
+    super(reason);
+  }
+}
+
+/** One stateless request for JSON. Errors carry a fixed reason only, never the prompt or the reply. */
+export async function askGemini<T>(schema: z.ZodType<T>, system: string, input: string): Promise<T> {
+  let response: Response;
+  let body: unknown;
+  try {
+    response = await fetch(URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "", "Api-Revision": "2026-05-20" },
+      body: JSON.stringify({
+        model: MODEL,
+        // Google keeps requests by default so they can be continued later. Nothing here needs that.
+        store: false,
+        system_instruction: system,
+        input,
+        generation_config: { thinking_level: "low", max_output_tokens: 4000 },
+        response_format: { type: "text", mime_type: "application/json", schema: z.toJSONSchema(schema) },
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(25_000),
+    });
+    body = await response.json().catch(() => null);
+  } catch {
+    throw new GeminiError("failed");
+  }
+  if (response.status === 429 || response.status === 503) throw new GeminiError("busy");
+  if (response.status === 401 || response.status === 403) throw new GeminiError("key_rejected");
+  if (!response.ok) throw new GeminiError("failed");
+
+  const interaction = Interaction.safeParse(body).data;
+  if (interaction?.status !== "completed") throw new GeminiError("bad_reply");
+  const text = interaction.steps
+    .filter((s) => s.type === "model_output")
+    .flatMap((s) => s.content ?? [])
+    .map((c) => (c.type === "text" ? (c.text ?? "") : ""))
+    .join("");
+  try {
+    return schema.parse(JSON.parse(text));
+  } catch {
+    throw new GeminiError("bad_reply");
+  }
+}

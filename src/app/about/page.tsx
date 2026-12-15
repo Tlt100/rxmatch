@@ -35,7 +35,7 @@ export default function Page() {
             The PDFs you add and the details you type. Values read from a PDF can be wrong, so every one can be edited.
           </Item>
           <Item term="Treatment suggestions">
-            An AI model (Claude, by Anthropic) lists drugs commonly used for a condition. It only suggests drug names. It is never
+            An AI model (Gemini, by Google) lists drugs commonly used for a condition. It can be wrong or miss drugs, and it is never
             asked whether a plan covers them.
           </Item>
           <Item term="Demo data">
@@ -105,8 +105,9 @@ export default function Page() {
             hours.
           </li>
           <li>
-            If you use treatment suggestions, the condition you type is sent to Anthropic, which handles it under its own
-            data policy. You can skip this and add drugs by name.
+            If you tick the box to use treatment suggestions, the condition you type is sent to Google&apos;s Gemini API on its free
+            tier. Google may use it to improve its products, and human reviewers may read it. We send only the condition, not your
+            name, location or other answers. You can skip this and add drugs by name.
           </li>
           <li>We don&apos;t log conditions, medications or files.</li>
         </ul>

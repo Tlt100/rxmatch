@@ -7,6 +7,8 @@ import type { CoverageMap, Drug, Household, PlanFacts, PlanSearchResult } from "
 
 type Session = {
   condition: string;
+  /** Ticked to allow sending the condition to Google. */
+  aiConsent: boolean;
   drugs: Drug[];
   household: Household | null;
   results: { search: PlanSearchResult; coverage: CoverageMap } | null;
@@ -26,6 +28,7 @@ export type CobAnswers = Omit<CobInput, "current" | "joining">;
 
 const EMPTY: Session = {
   condition: "",
+  aiConsent: false,
   drugs: [],
   household: null,
   results: null,

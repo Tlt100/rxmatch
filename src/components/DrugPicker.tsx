@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { CONDITION_MAX, conditionProblem } from "@/lib/condition-text";
 import { toDrug } from "@/lib/drugs";
 import { messageOf, post } from "@/lib/post";
 import type { ConditionResult, DrugOption } from "@/lib/types";
@@ -16,7 +17,7 @@ export function DrugPicker({ matchProducts = true }: { /** False where exact pro
   const [busy, setBusy] = useState<"condition" | "drug" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
-  const { drugs, condition } = session;
+  const { drugs, condition, aiConsent } = session;
 
   async function lookUp(items: { name: string; label: string }[]) {
     const found = await Promise.all(
@@ -53,8 +54,11 @@ export function DrugPicker({ matchProducts = true }: { /** False where exact pro
 
   function suggest(e: FormEvent) {
     e.preventDefault();
+    if (!aiConsent) return setError("Tick the box under your condition first, or add your medications by name.");
+    const problem = conditionProblem(condition);
+    if (problem) return setError(problem);
     void run("condition", async () => {
-      const result = await post<ConditionResult>("/api/condition", { condition });
+      const result = await post<ConditionResult>("/api/condition", { condition, consent: true });
       await lookUp(result.drugs.map((d) => ({ name: d.generic, label: [d.generic, d.brands.length && `(${d.brands.join(", ")})`].filter(Boolean).join(" ") })));
       return `Added ${result.drugs.length} common treatments. Remove any that don't apply to you.`;
     });
@@ -89,7 +93,7 @@ export function DrugPicker({ matchProducts = true }: { /** False where exact pro
               id="condition"
               className="field"
               value={condition}
-              maxLength={120}
+              maxLength={CONDITION_MAX}
               autoComplete="off"
               aria-describedby="condition-hint"
               onChange={(e) => setSession((s) => ({ ...s, condition: e.target.value }))}
@@ -99,8 +103,20 @@ export function DrugPicker({ matchProducts = true }: { /** False where exact pro
             </button>
           </div>
           <p id="condition-hint" className="hint mt-1">
-            For example, type 2 diabetes. An AI service reads this text to list drug names. Don&apos;t include your name.
+            Just the name, like type 2 diabetes. Don&apos;t include anything personal.
           </p>
+          <label className="mt-2 flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-teal"
+              checked={aiConsent}
+              onChange={(e) => setSession((s) => ({ ...s, aiConsent: e.target.checked }))}
+            />
+            <span>
+              I&apos;m 18 or older, and it&apos;s OK to send this condition to Google&apos;s AI (Gemini). Google may use it to improve its
+              products, and its reviewers may read it. It isn&apos;t sent with your name or other answers. Skip this to add drugs by name.
+            </span>
+          </label>
         </form>
         <form onSubmit={add}>
           <label htmlFor="drug-name" className="label">

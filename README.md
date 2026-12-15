@@ -28,7 +28,7 @@ Open http://localhost:3000. With no keys it runs on demo data.
 | Name | Needed for | Notes |
 | --- | --- | --- |
 | `CMS_API_KEY` | Live Marketplace data | Free: [request a key](https://developer.cms.gov/marketplace-api/key-request.html) |
-| `ANTHROPIC_API_KEY` | Treatment suggestions for any condition | Optional. Usage is billed to your Anthropic account |
+| `GEMINI_API_KEY` | Treatment suggestions for any condition | Optional. Create one in [Google AI Studio](https://aistudio.google.com/apikey) |
 | `NEXT_PUBLIC_DEMO_MODE` | `true` forces demo data | Demo data is also used whenever `CMS_API_KEY` is missing |
 
 Both keys are read only on the server. Never commit real values; `.env*` files are ignored by Git.
@@ -38,8 +38,8 @@ To add them in Vercel, run each command and paste the value when asked:
 ```bash
 vercel env add CMS_API_KEY production
 vercel env add CMS_API_KEY preview
-vercel env add ANTHROPIC_API_KEY production
-vercel env add ANTHROPIC_API_KEY preview
+vercel env add GEMINI_API_KEY production
+vercel env add GEMINI_API_KEY preview
 ```
 
 Leave `NEXT_PUBLIC_DEMO_MODE` unset in Vercel to go live. New values apply to the next deployment.
@@ -62,7 +62,7 @@ npm run build
 
 - **CMS Marketplace API**: counties, plans, premiums and tax credits, drug coverage, doctors. Cached in memory for 24 hours.
 - **Your PDFs**: read in the browser with `unpdf`, never uploaded.
-- **Claude**: turns a condition into drug names (`src/lib/server/condition.ts`). It is never asked about coverage, and its
+- **Gemini**: turns a condition into drug names (`src/lib/server/condition.ts`). It is never asked about coverage, and its
   reply is validated with zod.
 - **Demo data**: invented plans in `src/lib/cms/demo.ts`, always shown under a banner.
 
@@ -79,6 +79,10 @@ npm run build
 
 ## Limitations
 
+- **Gemini's free tier is not private.** Google may use what is sent to improve its products, human reviewers may read it, and
+  its [terms](https://ai.google.dev/gemini-api/terms) say not to send sensitive or personal information. The app limits this to a short
+  condition name, sent only after the person agrees. Turn on billing for the key's project before promoting the site, then update
+  the notice in `DrugPicker.tsx` and the About page.
 - The Marketplace API says whether a drug is covered, but has **no tier, prior authorization, step therapy or quantity limit
   data**. Live results show these as Unknown, link to the plan's drug list, and let people record what they find. Scores then
   leave that part out and say "Partial".

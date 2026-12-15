@@ -5,7 +5,7 @@ import { AppError } from "./errors";
 
 const hits = new Map<string, { count: number; resets: number }>();
 
-/** Best effort, per server process. Protects the CMS quota and Anthropic spend from a runaway client. */
+/** Best effort, per server process. Protects the CMS and Gemini quotas from a runaway client. */
 function limit(request: Request, name: string, perMinute: number) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
   const now = Date.now();

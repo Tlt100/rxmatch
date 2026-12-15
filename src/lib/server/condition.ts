@@ -1,11 +1,11 @@
 import "server-only";
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { SAMPLE_CONDITIONS, sampleCondition } from "../cms/demo";
 import { isDemoMode } from "../env";
 import type { ConditionResult } from "../types";
+import { cached } from "./cache";
 import { AppError } from "./errors";
+import { askGemini, GeminiError } from "./gemini";
 
 /** Names only. There is deliberately no field for coverage, cost or advice. */
 const Treatments = z.object({
@@ -27,7 +27,7 @@ const unavailable = () =>
   new AppError(503, "suggestions_unavailable", "We can't suggest treatments right now. You can still add your medications by name below.");
 
 export async function suggestTreatments(condition: string): Promise<ConditionResult> {
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.GEMINI_API_KEY) {
     const sample = isDemoMode() ? sampleCondition(condition) : null;
     if (sample) return sample;
     // 422, not 5xx: a missing optional key is a known state, not a server fault.
@@ -39,25 +39,18 @@ export async function suggestTreatments(condition: string): Promise<ConditionRes
         : "Treatment suggestions aren't set up yet. You can still add your medications by name below.",
     );
   }
-  let parsed: z.infer<typeof Treatments> | null;
+  let parsed: z.infer<typeof Treatments>;
   try {
-    const client = new Anthropic({ timeout: 25_000, maxRetries: 1 });
-    const response = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
-      max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: SYSTEM,
-      messages: [{ role: "user", content: condition }],
-      output_config: { effort: "low", format: betaZodOutputFormat(Treatments) },
-    });
-    parsed = response.stop_reason === "refusal" ? null : (Treatments.safeParse(response.parsed_output).data ?? null);
+    // Cached under a hashed key, so a repeated condition isn't sent to Google again.
+    parsed = await cached(["condition", condition.toLowerCase()], () => askGemini(Treatments, SYSTEM, condition));
   } catch (e) {
-    // Nothing from the request or the model's reply is logged.
-    if (e instanceof Anthropic.AuthenticationError) console.error("[api/condition] anthropic_key_rejected");
+    const reason = e instanceof GeminiError ? e.reason : "failed";
+    // A fixed code only. Nothing from the request or the model's reply is logged.
+    if (reason === "key_rejected") console.error("[api/condition] gemini_key_rejected");
+    if (reason === "busy")
+      throw new AppError(429, "suggestions_busy", "Treatment suggestions are at their limit right now. Try again later, or add your medications by name below.");
     throw unavailable();
   }
-  if (!parsed) throw unavailable();
   if (!parsed.recognized || !parsed.drugs.length)
     throw new AppError(404, "condition_unknown", "We couldn't match that to a condition. Try another name, or add your medications below.");
   return { source: "ai", drugs: parsed.drugs.slice(0, 8).map((x) => ({ generic: x.generic, brands: x.brands.slice(0, 3) })) };
