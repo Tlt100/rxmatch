@@ -2,7 +2,8 @@ import "server-only";
 import { z } from "zod";
 
 const URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
-const MODEL = "gemini-4-hydrogen";
+// Chosen for speed: on the free tier, larger Gemini 4 models took up to 25 seconds for a short list of names.
+const MODEL = "gemini-3.5-flash-lite";
 
 const Interaction = z.object({
   status: z.string(),
@@ -43,8 +44,7 @@ async function request<T>(schema: z.ZodType<T>, system: string, input: string): 
         store: false,
         system_instruction: system,
         input,
-        // The lowest level Gemini 4 models accept.
-        generation_config: { thinking_level: "low", max_output_tokens: 4000 },
+        generation_config: { thinking_level: "minimal", max_output_tokens: 4000 },
         response_format: { type: "text", mime_type: "application/json", schema: z.toJSONSchema(schema) },
       }),
       cache: "no-store",
