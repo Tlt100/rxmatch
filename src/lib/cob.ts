@@ -129,10 +129,13 @@ export function verdict(i: CobInput, drugs: DrugResult[]): Verdict {
   const reasons: string[] = [];
   if (gaps.length)
     reasons.push(
-      `It would cover ${gaps.length} ${gaps.length === 1 ? "drug" : "drugs"} your current plan doesn't${gapsWithRules ? `, though ${gapsWithRules} may need approval or step therapy` : ""}.`,
+      `It would cover ${gaps.length} ${gaps.length === 1 ? "drug" : "drugs"} your current plan doesn't${gapsWithRules ? `, but ${gaps.length === 1 ? "it needs" : `${gapsWithRules} of them ${gapsWithRules === 1 ? "needs" : "need"}`} prior authorization or step therapy` : ""}.`,
     );
   else if (drugs.length && !unknown) reasons.push("It doesn't fill any gap in your drug coverage.");
   if (unknown) reasons.push(`Coverage is unknown for ${unknown} ${unknown === 1 ? "drug" : "drugs"}.`);
+
+  if (i.relationship === "spouse" && i.hasEmployerOffer)
+    reasons.push("You can get coverage at your own job, so first confirm this plan will accept you.");
 
   if (!range) {
     reasons.push("There aren't enough numbers to compare costs yet.");

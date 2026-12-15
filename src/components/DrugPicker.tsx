@@ -21,9 +21,14 @@ export function DrugPicker({ matchProducts = true }: { /** False where exact pro
   async function lookUp(items: { name: string; label: string }[]) {
     const found = await Promise.all(
       items.map(async ({ name, label }) => {
-        if (!matchProducts) return toDrug(name, label, []);
-        const { drugs } = await post<{ drugs: DrugOption[] }>("/api/drugs", { q: name });
-        return toDrug(name, label, drugs);
+        try {
+          const { drugs } = await post<{ drugs: DrugOption[] }>("/api/drugs", { q: name });
+          return toDrug(name, label, drugs);
+        } catch (e) {
+          // PDF checks go by name, so they still work when product lookup doesn't.
+          if (matchProducts) throw e;
+          return toDrug(name, label, []);
+        }
       }),
     );
     setSession((s) => {

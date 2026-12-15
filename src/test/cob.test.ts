@@ -86,4 +86,9 @@ describe("verdict", () => {
     expect(judge({ ...base, medicare: true })).toBe("Maybe – depends on use");
   });
   it("stops at eligibility for a child of 26 or older", () => expect(judge({ ...child, age: 26 })).toBe("Not eligible as a dependent"));
+  it("reminds someone with their own job coverage that a spouse's plan may not accept them", () => {
+    const reasons = (i: CobInput) => verdict(i, []).reasons.join(" ");
+    expect(reasons({ ...base, relationship: "spouse", hasEmployerOffer: true })).toContain("confirm this plan will accept you");
+    expect(reasons({ ...base, relationship: "spouse", hasEmployerOffer: false })).not.toContain("accept you");
+  });
 });

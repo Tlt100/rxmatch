@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import type { CobInput } from "@/lib/cob";
 import type { UserRulesMap } from "@/lib/results";
 import type { CoverageMap, Drug, Household, PlanFacts, PlanSearchResult } from "@/lib/types";
 
@@ -15,7 +16,13 @@ type Session = {
   formularies: Record<string, string[]>;
   /** The plan picked as "my current plan" for the Second Plan Check. */
   currentPlan: PlanFacts | null;
+  /** The family member's plan, and the answers that go with it. */
+  joiningPlan: PlanFacts | null;
+  cob: CobAnswers;
 };
+
+export type CobAnswers = Omit<CobInput, "current" | "joining">;
+
 
 const EMPTY: Session = {
   condition: "",
@@ -26,6 +33,20 @@ const EMPTY: Session = {
   workPlans: [],
   formularies: {},
   currentPlan: null,
+  joiningPlan: null,
+  cob: {
+    relationship: "spouse",
+    age: null,
+    coveredAs: "subscriber",
+    hasEmployerOffer: false,
+    medicare: false,
+    currentParentBirthday: null,
+    joiningParentBirthday: null,
+    addedPremium: null,
+    surcharge: 0,
+    yearlyBills: 15000,
+    coinsurance: 0.2,
+  },
 };
 
 const Context = createContext<[Session, Dispatch<SetStateAction<Session>>] | null>(null);

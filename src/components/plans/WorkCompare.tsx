@@ -52,8 +52,8 @@ export function WorkCompare() {
     }
   }
 
-  const cell = "min-w-56 border-l border-line p-3 align-top";
-  const head = "sticky left-0 z-10 w-36 min-w-36 bg-white p-3 text-left align-top font-semibold text-navy sm:w-48 sm:min-w-48";
+  const cell = "border-l border-line p-3 align-top";
+  const head = "sticky left-0 z-10 w-32 bg-white p-3 text-left align-top font-semibold text-navy sm:w-48";
 
   return (
     <div className="space-y-10">
@@ -99,7 +99,7 @@ export function WorkCompare() {
               <strong>Extracted – please verify.</strong> Check each value against your documents. You can edit any field.
             </Notice>
             <div className="overflow-x-auto rounded-lg border border-line" tabIndex={0} role="group" aria-label="Plan comparison">
-              <table className="w-full border-collapse">
+              <table className="w-full table-fixed border-collapse" style={{ minWidth: `${10 + plans.length * 15}rem` }}>
                 <thead>
                   <tr>
                     <td className={head} />
