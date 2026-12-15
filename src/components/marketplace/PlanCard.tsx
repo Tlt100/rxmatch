@@ -28,7 +28,6 @@ export function PlanCard({ row, onRule }: { row: ResultRow; onRule: (key: string
   const { plan, cells, score, annual } = row;
   const [session, setSession] = useSession();
   const [editing, setEditing] = useState(false);
-  const isCurrent = session.currentPlan?.id === plan.id;
   const titleId = `plan-${plan.id}`;
 
   return (
@@ -115,15 +114,13 @@ export function PlanCard({ row, onRule }: { row: ResultRow; onRule: (key: string
             {editing ? "Done recording" : "Record rules I found"}
           </button>
         )}
-        {isCurrent ? (
-          <Link className="link inline-flex min-h-11 items-center" href="/second-plan">
-            Go to Second Plan Check
-          </Link>
-        ) : (
-          <button type="button" className="link min-h-11 cursor-pointer" onClick={() => setSession((s) => ({ ...s, currentPlan: toPlanFacts(row) }))}>
-            Use in Second Plan Check
-          </button>
-        )}
+        <Link
+          className="link inline-flex min-h-11 items-center"
+          href="/second-plan"
+          onClick={() => setSession((s) => ({ ...s, currentPlan: toPlanFacts(row) }))}
+        >
+          Use in Second Plan Check
+        </Link>
       </div>
 
       <details className="border-t border-line px-5 py-3">
