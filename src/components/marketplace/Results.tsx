@@ -5,6 +5,7 @@ import { Notice } from "@/components/Notice";
 import { useSession } from "@/components/SessionProvider";
 import { buildRows, sortRows, type SortKey } from "@/lib/results";
 import { isCovered } from "@/lib/score";
+import { DoctorCheck } from "./DoctorCheck";
 import { PlanCard } from "./PlanCard";
 
 const PAGE = 10;
@@ -13,6 +14,7 @@ export function Results() {
   const [session, setSession] = useSession();
   const [sort, setSort] = useState<SortKey>("score");
   const [shown, setShown] = useState(PAGE);
+  const [tab, setTab] = useState<"plans" | "doctor">("plans");
   const { drugs, results, userRules, household } = session;
   const rows = useMemo(
     () => (results ? sortRows(buildRows(results.search.plans, drugs, results.coverage, userRules), sort) : []),
@@ -24,6 +26,24 @@ export function Results() {
 
   return (
     <div className="space-y-5">
+      <div role="group" aria-label="View" className="flex gap-2">
+        {(["plans", "doctor"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            aria-pressed={tab === t}
+            onClick={() => setTab(t)}
+            className="btn-quiet aria-pressed:border-teal aria-pressed:bg-mist aria-pressed:text-teal-dark"
+          >
+            {t === "plans" ? "Plans" : "Doctor check"}
+          </button>
+        ))}
+      </div>
+      {/* Both stay mounted so switching views keeps searches and edits. */}
+      <div hidden={tab !== "doctor"}>
+        <DoctorCheck plans={rows.map((r) => r.plan)} />
+      </div>
+      <div hidden={tab !== "plans"} className="space-y-5">
       {search.mayQualifyForMedicaid && (
         <Notice tone="warn">
           At this income, someone in your household may qualify for Medicaid or CHIP, which usually costs less. Check at{" "}
@@ -96,6 +116,7 @@ export function Results() {
           </li>
         </ul>
       </section>
+      </div>
     </div>
   );
 }

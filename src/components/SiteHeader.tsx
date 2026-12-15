@@ -15,10 +15,10 @@ export function SiteHeader() {
           Rx<span className="text-teal">Match</span>
         </Link>
         <nav aria-label="Main">
-          <ul className="-mx-2 flex flex-wrap">
+          <ul className="-mx-1.5 flex flex-wrap sm:-mx-2">
             {links.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="inline-flex min-h-11 items-center px-2 font-medium text-navy hover:text-teal">
+                <Link href={l.href} className="inline-flex min-h-11 items-center px-1.5 text-sm font-medium text-navy hover:text-teal sm:px-2 sm:text-base">
                   {l.label}
                 </Link>
               </li>
