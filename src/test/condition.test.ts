@@ -38,6 +38,12 @@ describe("/api/condition", () => {
     const sent = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
     expect(sent).toMatchObject({ input: "asthma", store: false });
   });
+  it("tries again once when Google is overloaded", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("{}", { status: 503 }));
+    fetchMock.mockResolvedValueOnce(reply({ recognized: true, drugs: [{ generic: "sumatriptan", brands: [] }] }));
+    expect((await call({ condition: "migraine", consent: true })).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
   it("turns limits, bad replies and unknown conditions into friendly errors", async () => {
     fetchMock.mockResolvedValueOnce(new Response("{}", { status: 429 }));
     expect((await call({ condition: "gout", consent: true })).status).toBe(429);

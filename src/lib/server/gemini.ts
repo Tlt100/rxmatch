@@ -11,15 +11,26 @@ const Interaction = z.object({
     .default([]),
 });
 
-export type GeminiFailure = "busy" | "key_rejected" | "failed" | "bad_reply";
+export type GeminiFailure = "quota" | "overloaded" | "key_rejected" | "failed" | "bad_reply";
 export class GeminiError extends Error {
   constructor(readonly reason: GeminiFailure) {
     super(reason);
   }
 }
 
+/** Retries once when Google is briefly overloaded, which is common on the free tier. Quota errors are not retried. */
+export async function askGemini<T>(schema: z.ZodType<T>, system: string, input: string, retryAfterMs = 1500): Promise<T> {
+  try {
+    return await request(schema, system, input);
+  } catch (e) {
+    if (!(e instanceof GeminiError) || e.reason !== "overloaded") throw e;
+    await new Promise((done) => setTimeout(done, retryAfterMs));
+    return request(schema, system, input);
+  }
+}
+
 /** One stateless request for JSON. Errors carry a fixed reason only, never the prompt or the reply. */
-export async function askGemini<T>(schema: z.ZodType<T>, system: string, input: string): Promise<T> {
+async function request<T>(schema: z.ZodType<T>, system: string, input: string): Promise<T> {
   let response: Response;
   let body: unknown;
   try {
@@ -42,7 +53,8 @@ export async function askGemini<T>(schema: z.ZodType<T>, system: string, input: 
   } catch {
     throw new GeminiError("failed");
   }
-  if (response.status === 429 || response.status === 503) throw new GeminiError("busy");
+  if (response.status === 429) throw new GeminiError("quota");
+  if (response.status === 503) throw new GeminiError("overloaded");
   if (response.status === 401 || response.status === 403) throw new GeminiError("key_rejected");
   if (!response.ok) throw new GeminiError("failed");
 

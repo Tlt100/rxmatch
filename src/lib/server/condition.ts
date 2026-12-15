@@ -46,9 +46,9 @@ export async function suggestTreatments(condition: string): Promise<ConditionRes
   } catch (e) {
     const reason = e instanceof GeminiError ? e.reason : "failed";
     // A fixed code only. Nothing from the request or the model's reply is logged.
-    if (reason === "key_rejected") console.error("[api/condition] gemini_key_rejected");
-    if (reason === "busy")
-      throw new AppError(429, "suggestions_busy", "Treatment suggestions are at their limit right now. Try again later, or add your medications by name below.");
+    console.error(`[api/condition] gemini_${reason}`);
+    if (reason === "quota" || reason === "overloaded")
+      throw new AppError(429, "suggestions_busy", "Treatment suggestions are busy right now. Try again in a minute, or add your medications by name below.");
     throw unavailable();
   }
   if (!parsed.recognized || !parsed.drugs.length)
