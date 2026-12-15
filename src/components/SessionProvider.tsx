@@ -11,6 +11,8 @@ type Session = {
   results: { search: PlanSearchResult; coverage: CoverageMap } | null;
   userRules: UserRulesMap;
   workPlans: PlanFacts[];
+  /** planId -> text rows of an uploaded drug list. */
+  formularies: Record<string, string[]>;
   /** The plan picked as "my current plan" for the Second Plan Check. */
   currentPlan: PlanFacts | null;
 };
@@ -22,6 +24,7 @@ const EMPTY: Session = {
   results: null,
   userRules: {},
   workPlans: [],
+  formularies: {},
   currentPlan: null,
 };
 
