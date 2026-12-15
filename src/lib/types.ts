@@ -63,3 +63,23 @@ export const UNKNOWN_COVERAGE: DrugCoverage = {
   stepTherapy: "unknown",
   quantityLimit: "unknown",
 };
+
+export type DrugRule = { covered: YesNo; priorAuth: YesNo; stepTherapy: YesNo; note?: string };
+
+/** One plan as the user knows it, from Marketplace results, a PDF, or typed in. Shared by the work-plan and second-plan tools. */
+export type PlanFacts = {
+  id: string;
+  name: string;
+  source: "marketplace" | "sbc" | "manual";
+  monthlyPremium: number | null;
+  deductible: number | null;
+  oopMax: number | null;
+  specialistCopay: string;
+  rxGeneric: string;
+  rxPreferred: string;
+  rxNonPreferred: string;
+  rxSpecialty: string;
+  exclusions: string;
+  /** drugId -> rule */
+  drugs: Record<string, DrugRule>;
+};

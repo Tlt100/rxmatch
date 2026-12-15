@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Public_Sans } from "next/font/google";
 import { DemoBanner } from "@/components/DemoBanner";
+import { SessionProvider } from "@/components/SessionProvider";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
@@ -22,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <DemoBanner />
         <SiteHeader />
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-12">
-          {children}
+          <SessionProvider>{children}</SessionProvider>
         </main>
         <footer className="border-t border-line bg-mist">
           <div className="mx-auto max-w-6xl px-4 py-6 text-sm">

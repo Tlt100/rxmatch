@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { rankOptions } from "../drugs";
 import { cached } from "../server/cache";
 import { AppError, stateExchangeError } from "../server/errors";
 import type {
@@ -10,16 +11,21 @@ import { knownExchange } from "./states";
 const BASE = "https://marketplace.api.healthcare.gov/api/v1";
 const PAGE = 10; // Fixed by the API; it ignores "limit".
 const MAX_PLANS = 200;
+const DRUG_PAGE = 25;
+const MAX_DRUGS = 200;
 
-// Shapes below follow live responses, which differ from the published spec in places (autocomplete returns a bare array).
+// Shapes below follow live responses, which differ from the published spec in places.
 const Counties = z.object({ counties: z.array(z.object({ fips: z.string(), name: z.string(), state: z.string() })).nullable() });
 const States = z.object({
   states: z.array(z.object({ abbrev: z.string(), marketplace_model: z.string(), hix_name: z.string(), hix_url: z.string() })),
 });
 const MarketYears = z.object({ current: z.number() });
-const DrugList = z
-  .array(z.object({ rxcui: z.string(), name: z.string(), full_name: z.string().optional(), strength: z.string().optional() }))
-  .nullable();
+const DrugPage = z.object({
+  total: z.number().nullish(),
+  drugs: z
+    .array(z.object({ rxcui: z.string(), name: z.string(), full_name: z.string().nullish(), strength: z.string().nullish() }))
+    .nullable(),
+});
 const Amount = z.object({ amount: z.number(), network_tier: z.string(), family_cost: z.string(), type: z.string() });
 export const RawPlan = z.object({
   id: z.string(),
@@ -140,13 +146,22 @@ export async function counties(zip: string): Promise<County[]> {
   return (found.counties ?? []).map(({ fips, name, state }) => ({ fips, name, state }));
 }
 
+/**
+ * Uses the paged search, not autocomplete: autocomplete stops at 10 and leaves out plain metformin entirely.
+ */
 export async function searchDrugs(q: string): Promise<DrugOption[]> {
-  const list = await call(DrugList, "/drugs/autocomplete", { q: q.toLowerCase(), year: String(await marketYear()) });
-  return (list ?? []).map((d) => ({
+  const year = String(await marketYear());
+  const page = (offset: number) => call(DrugPage, "/drugs/search", { q: q.toLowerCase(), year, offset: String(offset) });
+  const first = await page(0);
+  const offsets: number[] = [];
+  for (let o = DRUG_PAGE; o < Math.min(first.total ?? 0, MAX_DRUGS); o += DRUG_PAGE) offsets.push(o);
+  const rest = await pooled(offsets.map((o) => () => page(o)));
+  const options = [first, ...rest].flatMap((r) => r.drugs ?? []).map((d) => ({
     rxcui: d.rxcui,
     name: d.name,
     label: d.full_name || [d.name, d.strength].filter(Boolean).join(" "),
   }));
+  return rankOptions(q, [...new Map(options.map((o) => [o.rxcui, o])).values()]).slice(0, 60);
 }
 
 /** In-network amount for the whole group: the family figure when several people enroll, otherwise the individual one. */

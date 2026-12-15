@@ -88,7 +88,7 @@ export function searchDrugs(q: string): DrugOption[] {
   const s = q.trim().toLowerCase();
   return DRUGS.filter((x) => x.generic.includes(s) || x.brand.toLowerCase().includes(s)).map((x) => ({
     rxcui: idOf(x),
-    name: x.generic,
+    name: x.brand.toLowerCase().includes(s) ? x.brand : x.generic,
     label: `${x.generic} ${x.strength} (${x.brand})`,
   }));
 }
