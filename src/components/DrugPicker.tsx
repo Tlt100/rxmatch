@@ -152,7 +152,7 @@ export function DrugPicker({ matchProducts = true }: { /** False where exact pro
                     value={d.rxcui ?? ""}
                     onChange={(e) => choose(d.id, e.target.value)}
                   >
-                    <option value="">Choose the exact product</option>
+                    <option value="">Choose strength and form</option>
                     {d.options.map((o) => (
                       <option key={o.rxcui} value={o.rxcui}>
                         {o.label}

@@ -5,8 +5,13 @@ const opt = (name: string, rxcui = name) => ({ name, rxcui, label: name });
 
 describe("drug matching", () => {
   it("prefers the plain drug over combinations CMS lists first", () => {
-    const d = toDrug("metformin", "metformin", ["metFORMIN/sAXagliptin XR", "ACTOPLUS MET", "metFORMIN XR", "metFORMIN"].map((n) => opt(n)));
+    const d = toDrug("metformin", "metformin", ["metFORMIN/sAXagliptin XR", "ACTOPLUS MET", "metFORMIN"].map((n) => opt(n)));
     expect(d.rxcui).toBe("metFORMIN");
+  });
+  it("makes the user choose when several strengths match, because plans may cover only some", () => {
+    const d = toDrug("metformin", "metformin", [opt("metFORMIN", "625mg"), opt("metFORMIN", "500mg"), opt("JANUMET")]);
+    expect(d.rxcui).toBeNull();
+    expect(d.options.map((o) => o.rxcui)).toEqual(["625mg", "500mg", "JANUMET"]);
   });
   it("does not preselect when only combinations or other brands come back", () => {
     const d = toDrug("metformin", "metformin", [opt("JANUMET"), opt("Linagliptin/metFORMIN")]);

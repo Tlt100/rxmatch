@@ -94,7 +94,8 @@ export function Wizard() {
           <DrugPicker />
           {unmatched > 0 && (
             <Notice>
-              {unmatched} {unmatched === 1 ? "drug has" : "drugs have"} no product chosen. Coverage will show as unknown.
+              Choose the strength and form on your label for {unmatched} {unmatched === 1 ? "drug" : "drugs"}. Plans often cover one and
+              not another. Until then, coverage will show as unknown.
             </Notice>
           )}
           {exchange && <ExchangeNotice exchange={exchange} />}

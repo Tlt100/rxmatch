@@ -22,9 +22,13 @@ export function rankOptions(query: string, options: DrugOption[]): DrugOption[] 
     .map((x) => x.o);
 }
 
-/** Preselects a product only when its name really matches. Otherwise the user has to choose. */
+/**
+ * Preselects a product only when it is the single match. Plans can cover one strength of a drug and not another
+ * (metformin 500 mg but not 625 mg), and CMS doesn't say which is common, so a guess could show a false "not covered".
+ */
 export function toDrug(name: string, label: string, options: DrugOption[]): Drug {
   const ranked = rankOptions(name, options).slice(0, 60);
-  const best = ranked[0] && matchRank(name, ranked[0].name) < 2 ? ranked[0].rxcui : null;
+  const matches = ranked.filter((o) => matchRank(name, o.name) < 2);
+  const best = matches.length === 1 ? matches[0].rxcui : null;
   return { id: name.trim().toLowerCase(), name, label, rxcui: best, options: ranked };
 }
