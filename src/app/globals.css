@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-navy: #12304a;
+  --color-ink: #26404f;
+  --color-muted: #526a78;
+  --color-teal: #0b6f6b;
+  --color-teal-dark: #085552;
+  --color-mist: #edf6f5;
+  --color-line: #cfdde2;
+  --color-ok: #146c43;
+  --color-ok-bg: #e3f4ea;
+  --color-no: #a12a2a;
+  --color-no-bg: #fbeaea;
+  --color-warn: #7a4b00;
+  --color-warn-bg: #fdf1d8;
+  --font-sans: var(--font-public-sans), system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--color-navy);
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-teal px-5 py-2 font-semibold text-white hover:bg-teal-dark disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line bg-white px-4 py-2 font-semibold text-navy hover:border-teal disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-md border border-[#8aa0ab] bg-white px-3 py-2 text-navy;
+  }
+  .label {
+    @apply mb-1 block font-semibold text-navy;
+  }
+  .hint {
+    @apply text-sm text-muted;
+  }
+  .link {
+    @apply font-semibold text-teal underline underline-offset-2 hover:text-teal-dark;
+  }
+  .panel {
+    @apply rounded-lg border border-line bg-white p-5;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
