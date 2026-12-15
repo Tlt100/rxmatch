@@ -2,6 +2,9 @@ import type { Drug, DrugOption } from "./types";
 
 const tokens = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
 
+/** CMS writes combination drugs with a slash: "budesonide and formoterol" only finds the wrong products. */
+export const cmsDrugName = (name: string) => name.trim().replace(/\s+(?:and|&|\+)\s+|\s*\/\s*/gi, "/");
+
 /**
  * CMS lists combination drugs ahead of plain ones (searching "metformin" starts with metformin/pioglitazone),
  * so results are re-ranked: 0 = same name, 1 = same single drug with extra words, 2 = something else.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchRank, toDrug } from "@/lib/drugs";
+import { cmsDrugName, matchRank, toDrug } from "@/lib/drugs";
 
 const opt = (name: string, rxcui = name) => ({ name, rxcui, label: name });
 
@@ -17,6 +17,12 @@ describe("drug matching", () => {
     const d = toDrug("metformin", "metformin", [opt("JANUMET"), opt("Linagliptin/metFORMIN")]);
     expect(d.rxcui).toBeNull();
     expect(d.options).toHaveLength(2);
+  });
+  it("writes combinations the way CMS does", () => {
+    expect(cmsDrugName("budesonide and formoterol")).toBe("budesonide/formoterol");
+    expect(cmsDrugName("fluticasone / salmeterol")).toBe("fluticasone/salmeterol");
+    expect(cmsDrugName("dandruff shampoo")).toBe("dandruff shampoo");
+    expect(matchRank("budesonide/formoterol", "Budesonide/Formoterol")).toBe(0);
   });
   it("handles reordered names and real combinations", () => {
     expect(matchRank("insulin glargine", "Insulin analog, glargine")).toBe(1);

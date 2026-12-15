@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { CONDITION_MAX, conditionProblem } from "@/lib/condition-text";
-import { toDrug } from "@/lib/drugs";
+import { cmsDrugName, toDrug } from "@/lib/drugs";
 import { messageOf, post } from "@/lib/post";
 import type { ConditionResult, DrugOption } from "@/lib/types";
 import { Notice } from "./Notice";
@@ -21,7 +21,8 @@ export function DrugPicker({ matchProducts = true }: { /** False where exact pro
 
   async function lookUp(items: { name: string; label: string }[]) {
     const found = await Promise.all(
-      items.map(async ({ name, label }) => {
+      items.map(async ({ name: given, label }) => {
+        const name = cmsDrugName(given);
         try {
           const { drugs } = await post<{ drugs: DrugOption[] }>("/api/drugs", { q: name });
           return toDrug(name, label, drugs);
@@ -68,7 +69,7 @@ export function DrugPicker({ matchProducts = true }: { /** False where exact pro
     e.preventDefault();
     const wanted = name.trim();
     if (wanted.length < 3) return setError("Type at least 3 letters of the drug name.");
-    if (drugs.some((d) => d.id === wanted.toLowerCase())) return setError(`${wanted} is already on your list.`);
+    if (drugs.some((d) => d.id === cmsDrugName(wanted).toLowerCase())) return setError(`${wanted} is already on your list.`);
     if (drugs.length >= MAX_DRUGS) return setError(`Your list is full (${MAX_DRUGS} drugs). Remove one to add another.`);
     void run("drug", async () => {
       await lookUp([{ name: wanted, label: wanted }]);
